@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balap Karung Kuis Perkalian</title>
+    <!-- Muat Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Muat Tone.js untuk Musik Latar dan Efek Suara -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <style>
+        /* Menggunakan font Inter dari Tailwind */
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Karakter dan Animasi Khusus */
+        .sack-racer {
+            position: absolute;
+            /* Transisi untuk pergerakan horizontal */
+            transition: left 0.3s ease-out;
+            /* Ukuran lebih kecil */
+            transform: scale(0.8);
+            transform-origin: bottom left;
+        }
+
+        /* Animasi melompat/mengayun (Gerakan balap karung) */
+        @keyframes sackJump {
+            0%, 100% {
+                transform: translateY(0) rotate(0deg) scale(0.8); /* Skala disesuaikan */
+            }
+            50% {
+                transform: translateY(-35px) rotate(8deg) scale(0.8); /* Skala disesuaikan */
+            }
+        }
+
+        /* Kelas untuk memicu animasi saat melompat */
+        .is-jumping .sack-racer-sprite {
+            animation: sackJump 0.3s ease-out;
+        }
+
+        /* --- Komponen Karakter CSS Murni --- */
+
+        /* Karung (Disesuaikan seperti gambar) - WARNA KREM */
+        .sack {
+            width: 100px; /* Lebih lebar */
+            height: 120px; /* Lebih tinggi */
+            background-color: #FDF9F3; /* Putih Krem */
+            border: 3px solid #D4CCC1; /* Garis abu-abu muda */
+            border-radius: 0 0 50px 50px / 0 0 60px 60px; /* Lebih membulat di bawah */
+            position: relative;
+            z-index: 10;
+            overflow: hidden; 
+        }
+
+        /* Lipatan atas karung */
+        .sack::before {
+            content: '';
+            position: absolute;
+            top: -10px; 
+            left: -5px;
+            width: 110px;
+            height: 20px;
+            background-color: #FDF9F3; 
+            border: 3px solid #D4CCC1;
+            border-radius: 10px / 5px;
+            z-index: 15; 
+            transform: rotate(-3deg);
+        }
+        .sack::after {
+            content: '';
+            position: absolute;
+            top: -8px;
+            right: -5px;
+            width: 110px;
+            height: 20px;
+            background-color: #FDF9F3;
+            border: 3px solid #D4CCC1;
+            border-radius: 10px / 5px;
+            z-index: 15;
+            transform: rotate(3deg);
+        }
+
+        /* Badan Anak (SHARED STYLES) */
+        .body-upper {
+            width: 65px; 
+            height: 50px; 
+            border-radius: 20px 20px 0 0;
+            position: absolute;
+            top: -40px; 
+            left: 17.5px; 
+            z-index: 20;
+            
+        }
+
+        /* WARNA PEMAIN 1 (MERAH) */
+        .racer-1 {
+            /* Perbaikan: Menggunakan persentase agar responsif */
+            bottom: 10%; 
+        }
+        .racer-1 .body-upper {
+            background-color: #F44336; /* Baju Merah terang */
+            border: 2px solid #D32F2F; /* Garis baju */
+        }
+        .racer-1 .hair {
+            background-color: #333; /* Rambut Hitam */
+        }
+        
+        /* WARNA PEMAIN 2 (BIRU) */
+        .racer-2 {
+            /* Perbaikan: Menggunakan persentase agar responsif */
+            top: 10%; 
+        }
+        .racer-2 .body-upper {
+            background-color: #2196F3; /* Baju Biru */
+            border: 2px solid #1565C0; /* Garis baju biru tua */
+        }
+        .racer-2 .hair {
+            background-color: #6D4C41; /* Rambut Cokelat */
+        }
+
+
+        /* Leher (SHARED) */
+        .neck {
+            width: 15px;
+            height: 15px;
+            background-color: #F8D3AC; 
+            position: absolute;
+            top: -10px;
+            left: 25px;
+            border-radius: 50%;
+            z-index: 25;
+            border: 1px solid #C09A78;
+        }
+
+        /* Kepala Anak (SHARED) */
+        .head {
+            width: 50px;
+            height: 60px; 
+            background-color: #F8D3AC; 
+            border: 2px solid #333;
+            border-radius: 50% 50% 40% 40% / 60% 60% 40% 40%; 
+            position: absolute;
+            top: -65px; 
+            left: 7.5px; 
+            z-index: 30;
+            box-shadow: inset -2px 0 0 rgba(0,0,0,0.1); 
+        }
+
+        /* Rambut (SHARED - Warna ditentukan oleh racer-1/racer-2) */
+        .hair {
+            width: 45px;
+            height: 20px;
+            border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+            position: absolute;
+            top: 0;
+            left: 2.5px;
+            z-index: 35;
+            transform: scaleX(1.1);
+        }
+
+        /* Mata, Alis, Mulut (SHARED) */
+        .eye {
+            width: 6px; height: 6px; background-color: #333; border-radius: 50%; position: absolute; top: 25px; 
+        }
+        .eye-left { left: 15px; }
+        .eye-right { left: 30px; } 
+
+        .eyebrow {
+            width: 15px; height: 3px; background-color: #333; position: absolute; top: 18px; border-radius: 2px; transform: rotate(-10deg);
+        }
+        .eyebrow-left { left: 10px; }
+        .eyebrow-right { left: 25px; transform: rotate(10deg); }
+
+        .mouth {
+            width: 25px; height: 10px; background-color: #F00; border-radius: 0 0 10px 10px / 0 0 5px 5px; position: absolute; bottom: 10px; left: 12.5px; border: 1px solid #333; overflow: hidden;
+        }
+        .tongue {
+            width: 15px; height: 5px; background-color: #F88; border-radius: 0 0 5px 5px; position: absolute; bottom: 0; left: 5px;
+        }
+
+
+        /* Lengan Kanan (SHARED) */
+        .arm-right { width: 15px; height: 40px; background-color: #F8D3AC; border-radius: 8px; position: absolute; top: -15px; right: 0px; transform: rotate(20deg); z-index: 25; border: 1px solid #C09A78; }
+        .hand-right { width: 20px; height: 20px; background-color: #F8D3AC; border-radius: 50%; position: absolute; top: 15px; right: -5px; z-index: 26; border: 1px solid #C09A78; transform: rotate(10deg); }
+
+        /* Lengan Kiri (SHARED) */
+        .arm-left { width: 15px; height: 40px; background-color: #F8D3AC; border-radius: 8px; position: absolute; top: -15px; left: 0px; transform: rotate(-20deg); z-index: 25; border: 1px solid #C09A78; }
+        .hand-left { width: 20px; height: 20px; background-color: #F8D3AC; border-radius: 50%; position: absolute; top: 15px; left: -5px; z-index: 26; border: 1px solid #C09A78; transform: rotate(-10deg); }
+
+        /* Styling for the new calculator buttons (ADJUSTED FOR PROPORTIONALITY) */
+        .key-btn {
+            /* Dikecilkan dari 0.7rem 0.3rem dan 1.25rem */
+            padding: 0.5rem 0.2rem; /* Further reduced padding for compactness */
+            font-size: 1.125rem; /* Reduced font size (text-lg) */
+            font-weight: bold;
+            border-radius: 0.5rem;
+            background-color: #ffffff;
+            color: #333;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); /* Reduced shadow depth */
+            transition: all 0.1s ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 40px; /* Reduced minimum height from 48px */
+        }
+        .key-btn:hover {
+            background-color: #f0f0f0;
+        }
+        .key-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        /* Specific styling for C and Backspace (delete) */
+        .key-btn[data-action="clear"] {
+            background-color: #F87171; /* Red-400 */
+            color: white;
+        }
+        .key-btn[data-action="delete"] {
+            background-color: #FBBF24; /* Yellow-400 */
+            color: black;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex flex-col min-h-screen">
+    
+    <!-- Wrapper utama untuk scaling/penskalaan -->
+    <div id="game-wrapper" class="w-full mx-auto" style="transform-origin: top center; transition: transform 0.2s ease;">
+
+        <!-- Area Permainan / Lintasan -->
+        <!-- Tambahkan min-h-[30vh] agar lintasan cukup tinggi untuk menampilkan kedua karakter -->
+        <div id="game-track" class="flex-grow relative bg-green-200 border-t-8 border-b-8 border-green-700 overflow-hidden min-h-[30vh]">
+            <!-- Garis Mulai -->
+            <div class="absolute inset-y-0 left-0 w-8 bg-white/50 border-r-4 border-dashed border-gray-500">
+                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 font-bold text-gray-800 text-sm rotate-90 origin-center">MULAI</div>
+            </div>
+
+            <!-- Garis Selesai (Di ujung kanan) -->
+            <div class="absolute inset-y-0 right-0 w-8 bg-yellow-300 border-l-4 border-dashed border-red-500">
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-bold text-red-700 text-sm rotate-90 origin-center">SELESAI</div>
+            </div>
+            
+            <!-- Karakter Balap Karung 1 (Merah) -->
+            <div id="racer-1" class="sack-racer racer-1" style="left: 5%;">
+                <div class="sack-racer-sprite">
+                    <div class="sack">
+                        <!-- Lipatan di bagian dalam karung, sebagai ilusi kedalaman --><div class="absolute top-[20px] left-[5px] w-[90px] h-[100px] border-b-[3px] border-l-[3px] border-r-[3px] border-[#D4CCC1] rounded-[0_0_45px_45px_/0_0_55px_55px]"></div>
+                    </div>
+                    <div class="body-upper">
+                        <div class="arm-right">
+                            <div class="hand-right"></div>
+                        </div>
+                        <div class="arm-left">
+                            <div class="hand-left"></div>
+                        </div>
+                    </div>
+                    <div class="neck"></div>
+                    <div class="head">
+                        <div class="hair"></div>
+                        <div class="eyebrow eyebrow-left"></div>
+                        <div class="eyebrow eyebrow-right"></div>
+                        <div class="eye eye-left"></div>
+                        <div class="eye eye-right"></div>
+                        <div class="mouth">
+                            <div class="tongue"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Karakter Balap Karung 2 (Biru) -->
+            <div id="racer-2" class="sack-racer racer-2" style="left: 5%;">
+                <div class="sack-racer-sprite">
+                    <div class="sack">
+                        <!-- Lipatan di bagian dalam karung, sebagai ilusi kedalaman --><div class="absolute top-[20px] left-[5px] w-[90px] h-[100px] border-b-[3px] border-l-[3px] border-r-[3px] border-[#D4CCC1] rounded-[0_0_45px_45px_/0_0_55px_55px]"></div>
+                    </div>
+                    <div class="body-upper">
+                        <div class="arm-right">
+                            <div class="hand-right"></div>
+                        </div>
+                        <div class="arm-left">
+                            <div class="hand-left"></div>
+                        </div>
+                    </div>
+                    <div class="neck"></div>
+                    <div class="head">
+                        <div class="hair"></div>
+                        <div class="eyebrow eyebrow-left"></div>
+                        <div class="eyebrow eyebrow-right"></div>
+                        <div class="eye eye-left"></div>
+                        <div class="eye eye-right"></div>
+                        <div class="mouth">
+                            <div class="tongue"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pesan Selamat -->
+            <div id="finish-message" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-yellow-400 text-gray-900 px-6 py-3 rounded-xl font-bold text-xl shadow-2xl z-50 hidden">
+                SELESAI! Selamat!
+            </div>
+        </div>
+
+        <!-- Kontrol Baru: Soal Kuis Terpisah -->
+        <div class="p-4 bg-gray-100 flex flex-col md:flex-row justify-around items-start md:items-center space-y-4 md:space-y-0 md:space-x-8 shadow-inner">
+            <!-- Kontrol Pemain Merah (Racer 1) -->
+            <div id="quiz-control-1" class="quiz-control w-full md:w-1/3 p-4 bg-red-100 border-4 border-red-500 rounded-xl shadow-lg">
+                <h3 class="text-xl font-bold text-red-700 mb-3 text-center">Pemain Merah</h3>
+                <p id="question-1" class="text-4xl font-extrabold text-center text-red-500 mb-4">? x ? = ?</p>
+                <input type="number" id="answer-input-1" class="w-full p-3 border-2 border-red-300 rounded-lg text-center text-xl focus:border-red-500 focus:ring focus:ring-red-200" placeholder="Jawaban Anda" onkeydown="if(event.key==='Enter') document.getElementById('submit-answer-1').click()">
+                
+                <!-- Keypad Pemain Merah -->
+                <div class="calculator-pad mt-4 grid grid-cols-3 gap-2">
+                    <button type="button" class="key-btn" data-value="7">7</button>
+                    <button type="button" class="key-btn" data-value="8">8</button>
+                    <button type="button" class="key-btn" data-value="9">9</button>
+                    <button type="button" class="key-btn" data-value="4">4</button>
+                    <button type="button" class="key-btn" data-value="5">5</button>
+                    <button type="button" class="key-btn" data-value="6">6</button>
+                    <button type="button" class="key-btn" data-value="1">1</button>
+                    <button type="button" class="key-btn" data-value="2">2</button>
+                    <button type="button" class="key-btn" data-value="3">3</button>
+                    <button type="button" class="key-btn col-span-1 bg-red-400" data-action="clear">C</button>
+                    <button type="button" class="key-btn" data-value="0">0</button>
+                    <button type="button" class="key-btn col-span-1 bg-yellow-400" data-action="delete">⌫</button>
+                </div>
+                
+                <button id="submit-answer-1" class="w-full mt-4 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow transition active:scale-95">
+                    LOMPAT! (Jawab)
+                </button>
+                <p id="feedback-1" class="text-center mt-2 font-semibold text-sm hidden"></p>
+            </div>
+
+            <!-- Tombol Reset, Musik, dan Skala di tengah -->
+            <div class="flex flex-col items-center space-y-3">
+                <button id="reset-button" class="px-8 py-3 bg-gray-500 hover:bg-gray-600 text-white text-lg font-bold rounded-xl shadow-lg transform transition active:scale-95 focus:outline-none focus:ring-4 focus:ring-gray-300">
+                    ULANG GAME
+                </button>
+                <button id="music-button" class="px-8 py-3 bg-green-500 hover:bg-green-600 text-white text-lg font-bold rounded-xl shadow-lg transform transition active:scale-95 focus:outline-none focus:ring-4 focus:ring-green-300">
+                    Mulai Musik Ceria
+                </button>
+
+                <!-- NEW SCALE CONTROL (Dibatasi menjadi 75% dan 100%) -->
+                <div class="flex flex-col items-center space-y-1 p-2 bg-gray-200 rounded-lg shadow-inner">
+                    <label for="scale-select" class="text-xs font-semibold text-gray-700">Skala Tampilan:</label>
+                    <select id="scale-select" class="p-1 border border-gray-400 rounded-lg text-center text-base font-medium shadow-sm cursor-pointer">
+                        <option value="100">100% (Normal)</option>
+                        <option value="75">75% (Kecil)</option>
+                    </select>
+                </div>
+                <!-- END NEW SCALE CONTROL -->
+
+            </div>
+
+            <!-- Kontrol Pemain Biru (Racer 2) -->
+            <div id="quiz-control-2" class="quiz-control w-full md:w-1/3 p-4 bg-blue-100 border-4 border-blue-500 rounded-xl shadow-lg">
+                <h3 class="text-xl font-bold text-blue-700 mb-3 text-center">Pemain Biru</h3>
+                <p id="question-2" class="text-4xl font-extrabold text-center text-blue-500 mb-4">? x ? = ?</p>
+                <input type="number" id="answer-input-2" class="w-full p-3 border-2 border-blue-300 rounded-lg text-center text-xl focus:border-blue-500 focus:ring focus:ring-blue-200" placeholder="Jawaban Anda" onkeydown="if(event.key==='Enter') document.getElementById('submit-answer-2').click()">
+                
+                <!-- Keypad Pemain Biru -->
+                <div class="calculator-pad mt-4 grid grid-cols-3 gap-2">
+                    <button type="button" class="key-btn" data-value="7">7</button>
+                    <button type="button" class="key-btn" data-value="8">8</button>
+                    <button type="button" class="key-btn" data-value="9">9</button>
+                    <button type="button" class="key-btn" data-value="4">4</button>
+                    <button type="button" class="key-btn" data-value="5">5</button>
+                    <button type="button" class="key-btn" data-value="6">6</button>
+                    <button type="button" class="key-btn" data-value="1">1</button>
+                    <button type="button" class="key-btn" data-value="2">2</button>
+                    <button type="button" class="key-btn" data-value="3">3</button>
+                    <button type="button" class="key-btn col-span-1 bg-red-400" data-action="clear">C</button>
+                    <button type="button" class="key-btn" data-value="0">0</button>
+                    <button type="button" class="key-btn col-span-1 bg-yellow-400" data-action="delete">⌫</button>
+                </div>
+                
+                <button id="submit-answer-2" class="w-full mt-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow transition active:scale-95">
+                    LOMPAT! (Jawab)
+                </button>
+                <p id="feedback-2" class="text-center mt-2 font-semibold text-sm hidden"></p>
+            </div>
+        </div>
+
+    </div> <!-- End of game-wrapper -->
+
+    <script type="text/javascript">
+        // Inisialisasi DOM
+        const racer1Element = document.getElementById('racer-1');
+        const racer2Element = document.getElementById('racer-2');
+        const resetButton = document.getElementById('reset-button');
+        const finishMessage = document.getElementById('finish-message');
+        const musicButton = document.getElementById('music-button'); // Tombol Musik
+        const gameWrapper = document.getElementById('game-wrapper'); // Wrapper baru
+        const scaleSelect = document.getElementById('scale-select'); // Kontrol Skala
+
+        // Elemen Kuis Pemain 1
+        const question1Element = document.getElementById('question-1');
+        const answerInput1 = document.getElementById('answer-input-1');
+        const submitAnswer1Button = document.getElementById('submit-answer-1');
+        const feedback1Element = document.getElementById('feedback-1');
+
+        // Elemen Kuis Pemain 2
+        const question2Element = document.getElementById('question-2');
+        const answerInput2 = document.getElementById('answer-input-2');
+        const submitAnswer2Button = document.getElementById('submit-answer-2');
+        const feedback2Element = document.getElementById('feedback-2');
+
+        // State Permainan
+        let positionX1 = 5; // Posisi awal Pemain 1
+        let positionX2 = 5; // Posisi awal Pemain 2
+
+        const stepSize = 5; // Langkah tetap untuk kedua pemain
+        const maxPosition = 95; // Batas maksimum pergerakan
+
+        // State Kuis
+        let currentQuestion1 = {};
+        let currentQuestion2 = {};
+
+        // --- Variabel Musik (Tone.js) ---
+        let isMusicPlaying = false;
+        let mainSynth;
+        let bassSynth;
+        let feedbackSynth; // Synth untuk efek suara
+        let melodySequence;
+        let bassSequence;
+
+        /**
+         * Menginisialisasi synthesizer dan sequence musik.
+         */
+        function setupMusic() {
+            // 1. Inisialisasi Synthesizer (Main melody)
+            mainSynth = new Tone.PolySynth(Tone.Synth, {
+                volume: -10,
+                oscillator: { type: "triangle" },
+                envelope: {
+                    attack: 0.005,
+                    decay: 0.1,
+                    sustain: 0.3,
+                    release: 1
+                }
+            }).toDestination();
+            
+            // 2. Inisialisasi Synth untuk Bass/Rhythm
+            bassSynth = new Tone.MembraneSynth({
+                volume: -5,
+                pitchDecay: 0.05,
+                octaves: 10,
+                envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4 }
+            }).toDestination();
+            
+            // 3. Synth untuk Efek Suara (Buzz/Salah)
+            feedbackSynth = new Tone.Synth({
+                volume: -15,
+                oscillator: { type: "square" },
+                envelope: { attack: 0.001, decay: 0.1, sustain: 0.01, release: 0.1 }
+            }).toDestination();
+
+
+            // Nada-nada ceria (C Major)
+            const melodyNotes = ["C4", "E4", "G4", ["A4", "G4"], "C5", null, "G4", "E4"]; 
+            const bassRhythm = ["C2", "C2", "G2", "G2"];
+
+            // 4. Buat Loop Melodi
+            melodySequence = new Tone.Sequence((time, note) => {
+                if (note) {
+                    mainSynth.triggerAttackRelease(note, "8n", time);
+                }
+            }, melodyNotes, "4n").start(0);
+
+            // 5. Buat Loop Bass/Rhythm
+            bassSequence = new Tone.Sequence((time, note) => {
+                bassSynth.triggerAttackRelease(note, "4n", time, 0.9);
+            }, bassRhythm, "2n").start(0);
+
+
+            // Set Tempo
+            Tone.Transport.bpm.value = 130;
+            // Transport tidak dimulai di sini; harus menunggu interaksi pengguna
+        }
+
+        /**
+         * Mengontrol pemutaran musik (Mulai/Jeda).
+         */
+        function toggleMusic() {
+            // Pastikan Tone.js diinisialisasi
+            if (!mainSynth) {
+                setupMusic();
+            }
+            
+            // Perlu memulai konteks audio Tone.js
+            Tone.start().then(() => {
+                if (isMusicPlaying) {
+                    Tone.Transport.pause();
+                    musicButton.textContent = 'Mulai Musik Ceria';
+                    musicButton.classList.remove('bg-yellow-600', 'hover:bg-yellow-700');
+                    musicButton.classList.add('bg-green-500', 'hover:bg-green-600');
+                } else {
+                    Tone.Transport.start();
+                    musicButton.textContent = 'Jeda Musik (Asik!)';
+                    musicButton.classList.remove('bg-green-500', 'hover:bg-green-600');
+                    musicButton.classList.add('bg-yellow-600', 'hover:bg-yellow-700');
+                }
+                isMusicPlaying = !isMusicPlaying;
+            });
+        }
+        
+        /**
+         * Menghentikan musik sepenuhnya (dipanggil saat Reset).
+         */
+        function stopMusic() {
+            if (Tone.Transport.state === 'started') {
+                Tone.Transport.stop();
+            }
+            isMusicPlaying = false;
+            musicButton.textContent = 'Mulai Musik Ceria';
+            musicButton.classList.remove('bg-yellow-600', 'hover:bg-yellow-700');
+            musicButton.classList.add('bg-green-500', 'hover:bg-green-600');
+        }
+        
+        // Event listener untuk tombol musik
+        musicButton.addEventListener('click', toggleMusic);
+
+        /**
+         * Menghasilkan soal perkalian acak.
+         * Angka yang dikali (faktor) antara 2 hingga 10.
+         * @returns {object} { question: string, answer: number }
+         */
+        function generateMultiplicationQuestion() {
+            // Faktor 1 (antara 2 hingga 10)
+            const num1 = Math.floor(Math.random() * 9) + 2; 
+            // Faktor 2 (antara 2 hingga 10)
+            const num2 = Math.floor(Math.random() * 9) + 2; 
+            // Hasil (jawaban) = num1 * num2
+            const answer = num1 * num2; 
+            
+            return {
+                question: `${num1} x ${num2} = ?`,
+                answer: answer
+            };
+        }
+
+        /**
+         * Menginisialisasi soal kuis untuk kedua pemain.
+         */
+        function initializeQuestions() {
+            currentQuestion1 = generateMultiplicationQuestion();
+            currentQuestion2 = generateMultiplicationQuestion();
+            question1Element.textContent = currentQuestion1.question;
+            question2Element.textContent = currentQuestion2.question;
+        }
+
+        /**
+         * Mengupdate posisi karakter dan menerapkan animasi lompatan.
+         * @param {number} positionX - Posisi X yang baru (dalam %).
+         * @param {HTMLElement} racerElement - Elemen DOM karakter.
+         */
+        function updateRacer(positionX, racerElement) {
+            racerElement.style.left = `${positionX}%`;
+            
+            // Tambahkan kelas is-jumping untuk memicu animasi
+            racerElement.classList.add('is-jumping');
+
+            // Hapus kelas is-jumping setelah animasi selesai
+            setTimeout(() => {
+                racerElement.classList.remove('is-jumping');
+            }, 300);
+        }
+
+        /**
+         * Cek pemenang dan tampilkan pesan selesai.
+         */
+        function checkWinner() {
+            let winner = null;
+            if (positionX1 >= maxPosition && positionX2 >= maxPosition) {
+                winner = 'SERI!'; 
+                finishMessage.textContent = 'SERI! Selamat!';
+                stopMusic();
+
+            } else if (positionX1 >= maxPosition) {
+                winner = 'Pemain Merah';
+                finishMessage.textContent = `${winner} MENANG! Selamat!`;
+                stopMusic();
+
+            } else if (positionX2 >= maxPosition) {
+                winner = 'Pemain Biru';
+                finishMessage.textContent = `${winner} MENANG! Selamat!`;
+                stopMusic();
+            }
+
+            if (winner) {
+                finishMessage.classList.remove('hidden');
+
+                // Nonaktifkan tombol
+                submitAnswer1Button.disabled = true;
+                submitAnswer2Button.disabled = true;
+                answerInput1.disabled = true;
+                answerInput2.disabled = true;
+                
+                submitAnswer1Button.textContent = 'SELESAI!';
+                submitAnswer2Button.textContent = 'SELESAI!';
+                
+                setTimeout(() => {
+                    finishMessage.classList.add('hidden');
+                }, 3000);
+                return true;
+            }
+            return false;
+        }
+
+        /**
+         * Logika untuk mengirimkan jawaban kuis.
+         * @param {number} racerId - 1 atau 2.
+         */
+        function handleSubmit(racerId) {
+            if (checkWinner()) return;
+
+            const inputElement = racerId === 1 ? answerInput1 : answerInput2;
+            const feedbackElement = racerId === 1 ? feedback1Element : feedback2Element;
+            const submitButton = racerId === 1 ? submitAnswer1Button : submitAnswer2Button;
+            
+            // Tentukan state pertanyaan saat ini
+            const currentQuestionState = racerId === 1 ? currentQuestion1 : currentQuestion2;
+
+            const userAnswer = parseInt(inputElement.value, 10);
+            const correctAnswer = currentQuestionState.answer;
+            
+            // Hapus feedback sebelumnya
+            feedbackElement.classList.remove('hidden');
+            
+            if (isNaN(userAnswer)) {
+                feedbackElement.textContent = 'Masukkan angka yang valid.';
+                feedbackElement.className = 'text-center mt-2 font-semibold text-sm text-yellow-600';
+                return;
+            }
+
+            // Nonaktifkan tombol sementara
+            submitButton.disabled = true;
+
+            if (userAnswer === correctAnswer) {
+                feedbackElement.textContent = 'BENAR! MELOMPAT!';
+                feedbackElement.className = 'text-center mt-2 font-semibold text-sm text-green-600';
+                
+                // Gerakkan pemain yang benar
+                if (racerId === 1) {
+                    positionX1 = Math.min(positionX1 + stepSize, maxPosition);
+                    updateRacer(positionX1, racer1Element);
+                    // Hasilkan pertanyaan BARU untuk pemain ini
+                    currentQuestion1 = generateMultiplicationQuestion();
+                } else {
+                    positionX2 = Math.min(positionX2 + stepSize, maxPosition);
+                    updateRacer(positionX2, racer2Element);
+                    // Hasilkan pertanyaan BARU untuk pemain ini
+                    currentQuestion2 = generateMultiplicationQuestion();
+                }
+                
+                // Perbarui UI setelah animasi lompatan
+                setTimeout(() => {
+                    inputElement.value = '';
+                    feedbackElement.classList.add('hidden');
+                    // Perbarui UI dengan pertanyaan baru
+                    const nextQuestion = racerId === 1 ? currentQuestion1.question : currentQuestion2.question;
+                    (racerId === 1 ? question1Element : question2Element).textContent = nextQuestion;
+                    submitButton.disabled = false;
+                    checkWinner();
+                }, 350); // Jeda sedikit lebih lama dari animasi
+                
+            } else {
+                // JAWABAN SALAH: Pertanyaan TIDAK berganti, hanya menampilkan feedback
+                feedbackElement.textContent = `SALAH! Jawabannya adalah ${correctAnswer}. Coba lagi!`;
+                feedbackElement.className = 'text-center mt-2 font-semibold text-sm text-red-600';
+                
+                // Mainkan efek suara salah
+                Tone.start().then(() => {
+                    if (feedbackSynth) {
+                        feedbackSynth.triggerAttackRelease("C3", "16n"); // Error buzz sound
+                    }
+                });
+                
+                // Aktifkan kembali tombol dan kosongkan input setelah jeda singkat
+                setTimeout(() => {
+                    inputElement.value = '';
+                    feedbackElement.classList.add('hidden');
+                    submitButton.disabled = false;
+                }, 1500);
+            }
+        }
+        
+        /**
+         * Mengatur skala tampilan game berdasarkan persentase.
+         * @param {number} percentage - Nilai persentase (e.g., 100, 75).
+         */
+        function setGameScale(percentage) {
+            const scaleFactor = percentage / 100;
+            // Terapkan transformasi skala ke wrapper game
+            gameWrapper.style.transform = `scale(${scaleFactor})`;
+        }
+        
+        // Event listener untuk menu dropdown skala
+        scaleSelect.addEventListener('change', (e) => {
+            const percentage = parseInt(e.target.value);
+            setGameScale(percentage);
+        });
+
+        // Function to handle key presses from the virtual calculator pad
+        function handleKeypadInput(value, inputElement) {
+            const currentVal = inputElement.value.toString();
+            
+            if (value === 'clear') {
+                inputElement.value = '';
+            } else if (value === 'delete') {
+                inputElement.value = currentVal.slice(0, -1);
+            } else if (/\d/.test(value)) { // Check if it's a digit
+                // Prevent inputting very long numbers (max 3 digits for multiplication answers)
+                if (currentVal.length < 3) {
+                    inputElement.value = currentVal + value;
+                }
+            }
+            // Manually re-focus the input element after button click (optional but helpful)
+            inputElement.focus();
+        }
+
+        // Get all keypad buttons
+        const keypadButtons = document.querySelectorAll('.calculator-pad button');
+
+        keypadButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Determine which racer this button belongs to
+                // Uses the .quiz-control class added to the parent divs
+                const parentControl = button.closest('.quiz-control');
+                const racerId = parentControl.id === 'quiz-control-1' ? 1 : 2;
+                
+                const inputElement = racerId === 1 ? answerInput1 : answerInput2;
+                const value = button.getAttribute('data-value') || button.getAttribute('data-action');
+                
+                handleKeypadInput(value, inputElement);
+            });
+        });
+
+
+        /**
+         * Logika saat tombol Ulang ditekan.
+         */
+        function handleReset() {
+            positionX1 = 5;
+            positionX2 = 5;
+
+            racer1Element.style.left = `${positionX1}%`;
+            racer2Element.style.left = `${positionX2}%`;
+
+            // Atur ulang pertanyaan dan UI
+            initializeQuestions();
+            answerInput1.value = '';
+            answerInput2.value = '';
+            feedback1Element.classList.add('hidden');
+            feedback2Element.classList.add('hidden');
+
+            // Aktifkan kembali semua kontrol
+            submitAnswer1Button.disabled = false;
+            submitAnswer2Button.disabled = false;
+            answerInput1.disabled = false;
+            answerInput2.disabled = false;
+
+            // Kembalikan teks tombol
+            submitAnswer1Button.textContent = 'LOMPAT! (Jawab)';
+            submitAnswer2Button.textContent = 'LOMPAT! (Jawab)';
+
+            finishMessage.classList.add('hidden');
+            
+            // Hentikan musik jika sedang berjalan
+            stopMusic();
+        }
+
+        // Event Listeners
+        submitAnswer1Button.addEventListener('click', () => handleSubmit(1));
+        submitAnswer2Button.addEventListener('click', () => handleSubmit(2));
+
+        // Tambahkan event listener untuk tombol Ulang
+        resetButton.addEventListener('click', handleReset);
+
+        // Set posisi awal dan inisialisasi pertanyaan saat memuat
+        window.onload = () => {
+            updateRacer(positionX1, racer1Element);
+            updateRacer(positionX2, racer2Element);
+            racer1Element.classList.remove('is-jumping');
+            racer2Element.classList.remove('is-jumping');
+            initializeQuestions();
+            // Set skala awal ke 100%
+            setGameScale(100); 
+        };
+
+        // Memastikan setup musik dilakukan sekali
+        if (!mainSynth) {
+            setupMusic();
+        }
+
+    </script>
+</body>
+</html>
